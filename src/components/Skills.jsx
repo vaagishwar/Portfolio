@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
-import { spring } from 'motion'
+import { springValue, styleEffect } from 'motion'
 import { useTheme } from '../context/themeContext.jsx'
+import { repulsionVector } from '../utils/repulsionField.js'
 
-// Mixed on purpose. Hover reveals the category without resizing the pill.
 const skills = [
   ['React.js', 'frontend', true], ['Java', 'languages', true], ['MongoDB', 'tools', true], ['REST APIs', 'backend'],
   ['Python', 'languages'], ['Tailwind CSS', 'frontend', true], ['Node.js', 'backend', true], ['SQL', 'languages'],
@@ -12,14 +12,7 @@ const skills = [
   ['Bootstrap', 'frontend'], ['Firebase Hosting', 'tools'],
 ]
 const groupNames = { languages: 'Programming languages', frontend: 'Frontend', backend: 'Backend', tools: 'Databases & tools' }
-
-const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
-
-// The wave is clipped within the pill. It never changes its dimensions.
-function wavePath(progress) {
-  const x = -18 + 140 * clamp(progress, 0, 1)
-  return `M0 0 H${x - 4} C${x+13} 6 ${x-10} 13 ${x+3} 20 S${x+13} 33 ${x-2} 40 H0 Z`
-}
+const springOptions = { stiffness: 340, damping: 26, mass: .65, restDelta: .05, restSpeed: .05 }
 
 export default function Skills() {
   const { isDarkMode } = useTheme()
@@ -28,130 +21,140 @@ export default function Skills() {
 
   useEffect(() => {
     const cloud = cloudRef.current
-    const pills = [...cloud.querySelectorAll('[data-skill-pill]')]
     const hover = window.matchMedia('(hover: hover) and (pointer: fine)')
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-    let active = null, frame = 0
+    const slots = [...cloud.querySelectorAll('[data-skill-slot]')]
+
+    // Motion owns the spring integration and transform rendering. The field
+    // supplies only the desired x/y position; no scale is ever set.
+    const items = slots.map(slot => {
+      const pill = slot.querySelector('[data-skill-pill]')
+      const x = springValue(0, springOptions)
+      const y = springValue(0, springOptions)
+      const unbind = styleEffect(pill, { x, y })
+      return { slot, pill, x, y, unbind, cx: 0, cy: 0, targetX: 0, targetY: 0 }
+    })
+    let point = null, frame = 0, focused = null, fieldActive = false
+
+    function measure() {
+      for (const item of items) {
+        item.cx = item.slot.offsetLeft + item.slot.offsetWidth / 2
+        item.cy = item.slot.offsetTop + item.slot.offsetHeight / 2
+      }
+    }
+
+    function focusGroup(slot) {
+      if (focused === slot) return
+      focused = slot
+      const group = slot?.dataset.group
+      if (group) {
+        cloud.dataset.activeGroup = group
+        legendRef.current.dataset.activeGroup = group
+      } else {
+        cloud.removeAttribute('data-active-group')
+        legendRef.current.removeAttribute('data-active-group')
+      }
+      for (const { slot: hit, pill } of items) {
+        pill.toggleAttribute('data-active', !!slot && hit === slot)
+        pill.toggleAttribute('data-match', !!group && hit.dataset.group === group)
+        pill.toggleAttribute('data-muted', !!group && hit.dataset.group !== group)
+      }
+    }
 
     function reset() {
-      if (!active && !frame && !cloud.hasAttribute('data-active-group')) return
       cancelAnimationFrame(frame)
       frame = 0
-      active = null
-      cloud.removeAttribute('data-active-group')
-      legendRef.current.removeAttribute('data-active-group')
-      for (const pill of pills) {
-        for (const attr of ['data-active','data-match','data-muted','data-ripple']) pill.removeAttribute(attr)
-        for (const prop of ['--ripple-x','--ripple-y','--ripple-rotation','--ink-x','--ink-y']) pill.style.removeProperty(prop)
-        const path = pill.querySelector('path')
-        path.removeAttribute('d')
-        path.removeAttribute('transform')
+      point = null
+      fieldActive = false
+      focusGroup(null)
+      // A synchronous jump cancels even in-flight springs. No stuck offset,
+      // dimming or hover transform on blur or after scrolling out of the field.
+      for (const item of items) {
+        item.targetX = 0
+        item.targetY = 0
+        item.x.jump(0)
+        item.y.jump(0)
+        item.pill.removeAttribute('data-repulsion')
       }
     }
 
-    function adjacent(pill) {
-      // Only previous/next on the same row and the nearest overlapping
-      // pill directly above and below can receive the ripple.
-      const read = element => ({ element, left: element.offsetLeft, top: element.offsetTop,
-        right: element.offsetLeft + element.offsetWidth, bottom: element.offsetTop + element.offsetHeight,
-        x: element.offsetLeft + element.offsetWidth / 2, y: element.offsetTop + element.offsetHeight / 2 })
-      const center = read(pill), boxes = pills.filter(p => p !== pill).map(read)
-      const row = boxes.filter(b => Math.abs(center.y - b.y) < 5)
-      const result = []
-      const left = row.filter(b => b.right <= center.left + 2).sort((a,b) => b.right-a.right)[0]
-      const right = row.filter(b => b.left >= center.right - 2).sort((a,b) => a.left-b.left)[0]
-      if (left && center.left-left.right < 26) result.push({ box: left, x: -5, y: 0, rotate: -1.6 })
-      if (right && right.left-center.right < 26) result.push({ box: right, x: 5, y: 0, rotate: 1.6 })
-      for (const sign of [-1, 1]) {
-        const nearest = boxes
-          .filter(b => Math.min(b.right,center.right)-Math.max(b.left,center.left) > 10)
-          .map(b => ({ box: b, gap: sign === -1 ? center.top-b.bottom : b.top-center.bottom }))
-          .filter(c => c.gap >= -2 && c.gap < 26)
-          .sort((a,b) => a.gap-b.gap || Math.abs(a.box.x-center.x)-Math.abs(b.box.x-center.x))[0]
-        if (nearest) result.push({ box: nearest.box, x: 0, y: 5*sign, rotate: .8*sign })
+    function updateField() {
+      frame = 0
+      if (!point || !fieldActive || reduced.matches) return
+      const bounds = cloud.getBoundingClientRect()
+      const px = point.x - bounds.left
+      const py = point.y - bounds.top
+      for (const item of items) {
+        const target = repulsionVector(item.cx - px, item.cy - py)
+        if (Math.abs(target.x - item.targetX) > .05 || (target.x === 0 && item.targetX !== 0)) {
+          item.targetX = target.x
+          item.x.set(target.x)
+        }
+        if (Math.abs(target.y - item.targetY) > .05 || (target.y === 0 && item.targetY !== 0)) {
+          item.targetY = target.y
+          item.y.set(target.y)
+        }
+        item.pill.toggleAttribute('data-repulsion', Math.hypot(target.x, target.y) > .15)
       }
-      return result
-    }
-
-    function show(pill,event) {
-      if (active === pill) return
-      reset()
-      active = pill
-      const group = pill.dataset.group
-      cloud.dataset.activeGroup = group
-      legendRef.current.dataset.activeGroup = group
-      for (const item of pills) {
-        item.toggleAttribute('data-active', item === pill)
-        item.toggleAttribute('data-match', item.dataset.group === group)
-        item.toggleAttribute('data-muted', item.dataset.group !== group)
-      }
-      const path = pill.querySelector('path')
-      const rect = pill.getBoundingClientRect()
-      if (event.clientX > rect.left+rect.width/2) path.setAttribute('transform','translate(100 0) scale(-1 1)')
-      if (reduced.matches) {
-        path.setAttribute('d', 'M0 0H100V40H0Z')
-        return
-      }
-      for (const contact of adjacent(pill)) {
-        const neighbor = contact.box.element
-        neighbor.style.setProperty('--ripple-x', `${contact.x}px`)
-        neighbor.style.setProperty('--ripple-y', `${contact.y}px`)
-        neighbor.style.setProperty('--ripple-rotation', `${contact.rotate}deg`)
-        neighbor.setAttribute('data-ripple','')
-      }
-      const wave = spring({ keyframes: [0, 1], stiffness: 140, damping: 22, mass: .8, restDelta: .002, restSpeed: .02 })
-      const start = performance.now()
-      const render = time => {
-        frame = 0
-        if (active !== pill) return
-        const sample = wave.next(Math.max(0,time-start))
-        path.setAttribute('d', sample.done ? 'M0 0H100V40H0Z' : wavePath(sample.value))
-        if (!sample.done) frame = requestAnimationFrame(render)
-      }
-      frame = requestAnimationFrame(render)
     }
 
     function move(event) {
       if (!hover.matches || event.pointerType !== 'mouse') { reset(); return }
-      const pill = event.target.closest?.('[data-skill-pill]')
-      if (!pill || !cloud.contains(pill)) { reset(); return }
-      show(pill,event)
-      const bounds = pill.getBoundingClientRect()
-      pill.style.setProperty('--ink-x', `${clamp((event.clientX-bounds.left)/bounds.width,0,1)*100}%`)
-      pill.style.setProperty('--ink-y', `${clamp((event.clientY-bounds.top)/bounds.height,0,1)*100}%`)
+      const slot = event.target.closest?.('[data-skill-slot]')
+      focusGroup(slot && cloud.contains(slot) ? slot : null)
+      if (reduced.matches) return
+      // Stable, untransformed slots keep hit-testing consistent while their
+      // visual pills slide away from the cursor.
+      if (!fieldActive) measure()
+      fieldActive = true
+      point = { x: event.clientX, y: event.clientY }
+      if (!frame) frame = requestAnimationFrame(updateField)
     }
+
     function outside(event) {
-      if (active && (!event.target.closest?.('[data-skill-pill]') || !cloud.contains(event.target))) reset()
+      if ((fieldActive || focused) && !cloud.contains(event.target)) reset()
     }
+
     function out(event) {
-      if (!(event.relatedTarget instanceof Element) || !cloud.contains(event.relatedTarget) || !event.relatedTarget.closest('[data-skill-pill]')) reset()
+      if (!(event.relatedTarget instanceof Element) || !cloud.contains(event.relatedTarget)) reset()
     }
-    cloud.addEventListener('pointermove', move, { passive:true })
+
+    function resize() { reset(); measure() }
+    const observer = new ResizeObserver(resize)
+    observer.observe(cloud)
+    slots.forEach(slot => observer.observe(slot))
+    measure()
+    cloud.addEventListener('pointermove', move, { passive: true })
     cloud.addEventListener('pointerleave', reset)
     cloud.addEventListener('pointerout', out)
-    document.addEventListener('pointermove', outside, { passive:true, capture:true })
-    document.addEventListener('pointerout', out)
+    document.addEventListener('pointermove', outside, { passive: true, capture: true })
     document.addEventListener('visibilitychange', reset)
     window.addEventListener('blur', reset)
-    window.addEventListener('scroll', reset, { passive:true, capture:true })
+    window.addEventListener('scroll', reset, { passive: true, capture: true })
     window.addEventListener('pointercancel', reset)
-    window.addEventListener('resize', reset)
-    hover.addEventListener('change', reset)
-    reduced.addEventListener('change', reset)
+    hover.addEventListener('change', resize)
+    reduced.addEventListener('change', resize)
+
     return () => {
       reset()
+      observer.disconnect()
       cloud.removeEventListener('pointermove', move)
       cloud.removeEventListener('pointerleave', reset)
       cloud.removeEventListener('pointerout', out)
       document.removeEventListener('pointermove', outside, true)
-      document.removeEventListener('pointerout', out)
       document.removeEventListener('visibilitychange', reset)
       window.removeEventListener('blur', reset)
       window.removeEventListener('scroll', reset, true)
       window.removeEventListener('pointercancel', reset)
-      window.removeEventListener('resize', reset)
-      hover.removeEventListener('change', reset)
-      reduced.removeEventListener('change', reset)
+      hover.removeEventListener('change', resize)
+      reduced.removeEventListener('change', resize)
+      for (const item of items) {
+        item.unbind()
+        item.x.destroy()
+        item.y.destroy()
+        item.pill.style.removeProperty('transform')
+        item.pill.style.removeProperty('translate')
+      }
     }
   }, [])
 
@@ -162,14 +165,13 @@ export default function Skills() {
           <span className="project-board-index">✳ 03 / TOOLKIT</span>
           <h2 className="project-board-title">Skills <em>I build with.</em></h2>
         </div>
-        <span className="interaction-tip" aria-hidden="true"><span className="tip-cursor">↗</span> Hover to discover the group</span>
+        <span className="interaction-tip" aria-hidden="true"><span className="tip-cursor">↗</span> Move your cursor across the skills</span>
       </header>
       <div className="skill-cloud-wrap">
         <ul className="skill-cloud" ref={cloudRef} aria-label="Technical skills">
           {skills.map(([skill, group, filled]) =>
-            <li key={skill} data-skill-pill data-group={group} aria-label={`${skill}, ${groupNames[group]}`} className={`skill-pill${filled ? ' skill-pill-filled' : ''}`}>
-              <svg className="skill-ink-wave" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
-              <span className="skill-label">{skill}</span>
+            <li key={skill} data-skill-slot data-group={group} aria-label={`${skill}, ${groupNames[group]}`} className="skill-slot">
+              <span data-skill-pill data-group={group} className={`skill-pill${filled ? ' skill-pill-filled' : ''}`}>{skill}</span>
             </li>
           )}
         </ul>
