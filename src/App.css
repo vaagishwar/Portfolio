@@ -1,24 +1,70 @@
 @import "tailwindcss";
-@theme
-{
-    /* --color-clifford: #da373d; */
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./assets/optimized/inter-latin-600.woff2") format("woff2");
 }
 
-@media (min-width: 768px) {
-  body {
+.name {
+  font-family: Inter, Arial, sans-serif;
+  font-weight: 600;
+}
+
+.custom-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 999;
+  pointer-events: none;
+  visibility: hidden;
+  width: 70px;
+  height: auto;
+  will-change: transform;
+  transition: transform 65ms ease-out;
+}
+
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .custom-cursor-active,
+  .custom-cursor-active * {
     cursor: none !important;
   }
-}
-button,
-svg,
-a {
-  cursor: none !important;
+  .custom-cursor-active .custom-cursor {
+    visibility: visible;
+  }
 }
 
-.name{
-    font-family: Inter;
-    font-weight: 600;
+@keyframes hero-enter {
+  from { translate: 0 7px; }
+  to { translate: 0 0; }
 }
+
+@keyframes nav-enter {
+  from { translate: 0 -12px; }
+  to { translate: 0 0; }
+}
+
+@keyframes project-enter {
+  from { translate: 0 12px; }
+  to { translate: 0 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-enter { animation: hero-enter 220ms ease-out both; }
+  .nav-enter { animation: nav-enter 220ms ease-out both; }
+  .project-enter { animation: project-enter 320ms ease-out both; }
+  .profile-ring { transition: scale 180ms ease-out; }
+  .profile-ring:hover { scale: 1.07; }
+  .resume-button { transition: scale 120ms ease-out; }
+  .resume-button:active { scale: .96; }
+  .nav-links:active { scale: .96; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glossy-btn::after { display: none; }
+}
+
 ::selection{
     background-color: #FCD34Dee;
     color:black
