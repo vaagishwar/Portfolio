@@ -54,27 +54,21 @@ const Projects = () => {
 
 
   return (
-    <>
-      <div ref={sectionRef} className='mx-10' id='Projects'>
-        <div className="py-25"> <h1 className={isDarkMode?"relative z-10 text-white text-center md:text-4xl text-2xl":"relative z-10 text-center md:text-4xl text-2xl"} >PROJECTS</h1></div>
-        <div className="flex gap-4 flex-wrap justify-evenly">
-
-
-
-          <div className=''>
-            <ProjectCard3 img='tt' link='https://timetabletimer.web.app' title='Timetable Management' p='A productive login based timetable which highlights ongoing period respective to their classes' />
-          <ProjectCard3 img='ff' link='https://friendshipquiz.live' title='Friendship Quiz' p='A Friendship quizzes and sharable Links which include personal questions, score tracking.' />
-
-          </div>
-          <div className="">
-
-          <ProjectCard3 img='nm' link='https://nlc-project.vercel.app/admin' title='E-Notice Management' p='A Notice board management application focuses CRUD notices on webpages using Node.js.' />
-          <ProjectCard3 img='sc' link='https://github.com/vaagishwar/SiteComments' title='SiteComments' p='A Chrome Extension that enables users to Like and comment on any website you visit' />
-
-          </div>
+    <section ref={sectionRef} id="Projects" className="portfolio-canvas project-board" data-theme={isDarkMode ? 'dark' : 'light'}>
+      <header className="project-board-heading">
+        <div>
+          <div className="project-board-index"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" strokeWidth="1.5"/><path d="M5 8h6M8 5v6" stroke="currentColor" strokeWidth="1.5"/></svg>02 / SELECTED WORK</div>
+          <h2 className="project-board-title">Projects <em>I've built.</em></h2>
         </div>
+        <span className="board-sticker" aria-hidden="true">✦ 04 projects</span>
+      </header>
+      <div className="project-grid">
+        <ProjectCard3 img="tt" number="01" label="WEB APP" color="yellow" link="https://timetabletimer.web.app" title="Timetable Management" p="A productive login based timetable which highlights ongoing period respective to their classes" />
+        <ProjectCard3 img="ff" number="02" label="QUIZ APP" color="blue" link="https://friendshipquiz.live" title="Friendship Quiz" p="A Friendship quizzes and sharable Links which include personal questions, score tracking." />
+        <ProjectCard3 img="nm" number="03" label="NODE.JS" color="purple" link="https://nlc-project.vercel.app/admin" title="E-Notice Management" p="A Notice board management application focuses CRUD notices on webpages using Node.js." />
+        <ProjectCard3 img="sc" number="04" label="EXTENSION" color="green" link="https://github.com/vaagishwar/SiteComments" title="SiteComments" p="A Chrome Extension that enables users to Like and comment on any website you visit" />
       </div>
-    </>
+    </section>
   )
 }
 
