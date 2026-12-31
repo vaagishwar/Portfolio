@@ -5,7 +5,7 @@ const Navbar = () => {
     const { isDarkMode, toggleDarkMode } = useTheme();
     return (
         <>
-            <nav  className='flex justify-between py-5 px-7 items-center sticky z-20 top-0 md:text-md bg-transparent text-sm'>
+            <nav className='portfolio-navbar flex justify-between py-5 px-7 items-center sticky z-20 top-0 md:text-md text-sm' data-theme={isDarkMode ? 'dark' : 'light'}>
                 <ul className="nav-enter nav-home">
                     <li className={!isDarkMode?'text-black':'text-white'}>/Home</li>
                 </ul>

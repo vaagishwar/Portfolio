@@ -1,3 +1,7 @@
+/* Keep the original sticky navbar legible over the canvas when scrolling. */
+.portfolio-navbar { background: #fff; }
+.portfolio-navbar[data-theme="dark"] { background: #030712; }
+
 /* Canvas-inspired accents, all locally rendered; no new image or font requests. */
 .portfolio-canvas {
   --canvas-bg: #fff;

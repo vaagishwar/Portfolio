@@ -77,9 +77,8 @@
   .nav-enter:focus-within,
   [data-project-reveal="pending"]:focus-visible,
   [data-project-reveal="entering"]:focus-visible {
-    animation: none;
-    opacity: 1;
-    translate: 0 0;
+    opacity: 1 !important;
+    translate: 0 0 !important;
   }
 
   .profile-ring { transition: scale 180ms ease-out; }
