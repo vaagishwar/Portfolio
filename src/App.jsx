@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import './App.css'
 import CustomCursor from './components/CustomCursor.jsx'
 import Home from './components/Home.jsx'
@@ -9,6 +10,17 @@ import ResumePeel from './components/ResumePeel.jsx'
 import './Interactions.css'
 
 function App() {
+  useEffect(() => {
+    // React mounts the section targets after the initial HTML is parsed.
+    // Honor direct links such as /#Skills and /#Resume on first visit.
+    const targetId = window.location.hash.slice(1)
+    if (!['About', 'Projects', 'Skills', 'Resume'].includes(targetId)) return
+    const frame = requestAnimationFrame(() => {
+      document.getElementById(targetId)?.scrollIntoView({ block: 'start', behavior: 'auto' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [])
+
   return (
     <>
       <CustomCursor />
