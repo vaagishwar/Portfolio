@@ -1,4 +1,3 @@
-import { useEffect, useRef } from 'react'
 import ff from '../assets/optimized/ff.webp'
 import tt from '../assets/optimized/tt.webp'
 import nm from '../assets/optimized/nm.webp'
@@ -16,21 +15,7 @@ const previews = {
 
 const ProjectCard3 = ({ title, p, img, link }) => {
   const { isDarkMode } = useTheme()
-  const cardRef = useRef(null)
   const preview = previews[img] ?? previews.ff
-
-  useEffect(() => {
-    const card = cardRef.current
-    if (!('IntersectionObserver' in window) ||
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return
-      card.classList.add('project-enter')
-      observer.disconnect()
-    }, { threshold: 0.2 })
-    observer.observe(card)
-    return () => observer.disconnect()
-  }, [])
 
   const redirect = (event) => {
     if (!window.confirm(`Proceed to open ${title} project in new tab?`)) {
@@ -39,7 +24,7 @@ const ProjectCard3 = ({ title, p, img, link }) => {
   }
 
   return (
-    <a ref={cardRef} href={link} target="_blank" rel="noopener noreferrer"
+    <a data-project-card href={link} target="_blank" rel="noopener noreferrer"
       className={isDarkMode?"flex mt-5 sm:active:bg-white/20 sm:bg-white/0 active:bg-white/17 bg-white/10 sm:hover:bg-white/10 rounded-2xl p-2":"flex mt-5 sm:active:bg-black/9 sm:bg-black/0 active:bg-black/8 bg-black/5 sm:hover:bg-black/5 rounded-2xl p-2"}
       onClick={redirect}>
       <div className="flex flex-col">

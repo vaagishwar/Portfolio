@@ -6,7 +6,7 @@ const Navbar = () => {
     return (
         <>
             <nav  className='flex justify-between py-5 px-7 items-center sticky z-20 top-0 md:text-md bg-transparent text-sm'>
-                <ul className="nav-enter">
+                <ul className="nav-enter nav-home">
                     <li className={!isDarkMode?'text-black':'text-white'}>/Home</li>
                 </ul>
 
@@ -16,7 +16,7 @@ const Navbar = () => {
                     {/* <li><a className={isDarkMode?'text-black':''} href="#Contact">Contact</a></li> */}
                 </ul>
 
-                <ul className='nav-enter flex gap-4 text-2xl items-center'>
+                <ul className='nav-enter nav-toggle flex gap-4 text-2xl items-center'>
                     <DarkModeSwitch
                         checked={isDarkMode}
                         onChange={toggleDarkMode}

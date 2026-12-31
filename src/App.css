@@ -35,25 +35,53 @@
   }
 }
 
+/* Restore the intentional staggered entrance choreography. */
 @keyframes hero-enter {
-  from { translate: 0 7px; }
-  to { translate: 0 0; }
+  from { opacity: 0; translate: 0 10px; }
+  to { opacity: 1; translate: 0 0; }
 }
 
 @keyframes nav-enter {
-  from { translate: 0 -12px; }
+  from { translate: 0 -70px; }
   to { translate: 0 0; }
 }
 
 @keyframes project-enter {
-  from { translate: 0 12px; }
-  to { translate: 0 0; }
+  from { opacity: 0; translate: 0 44px; }
+  to { opacity: 1; translate: 0 0; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .hero-enter { animation: hero-enter 220ms ease-out both; }
-  .nav-enter { animation: nav-enter 220ms ease-out both; }
-  .project-enter { animation: project-enter 320ms ease-out both; }
+  .hero-enter {
+    animation: hero-enter var(--hero-duration, 450ms) ease-out var(--hero-delay, 0ms) both;
+  }
+  .hero-profile { --hero-duration: 300ms; }
+  .hero-name { --hero-delay: 200ms; --hero-duration: 650ms; }
+  .hero-subtitle { --hero-delay: 400ms; --hero-duration: 500ms; }
+  .hero-resume { --hero-delay: 600ms; --hero-duration: 450ms; }
+  .hero-github { --hero-delay: 800ms; --hero-duration: 400ms; }
+
+  .nav-enter {
+    animation: nav-enter 900ms cubic-bezier(.22, .75, .26, 1) var(--nav-delay, 600ms) both;
+  }
+  .nav-home { --nav-delay: 600ms; }
+  .nav-links { --nav-delay: 800ms; }
+  .nav-toggle { --nav-delay: 900ms; }
+
+  [data-project-reveal="pending"] { opacity: 0; }
+  [data-project-reveal="entering"] {
+    animation: project-enter 850ms cubic-bezier(.22, 1, .36, 1) var(--project-delay, 0ms) both;
+  }
+  /* Never keep a keyboard-focused control hidden or offscreen. */
+  .hero-enter:focus-visible,
+  .nav-enter:focus-within,
+  [data-project-reveal="pending"]:focus-visible,
+  [data-project-reveal="entering"]:focus-visible {
+    animation: none;
+    opacity: 1;
+    translate: 0 0;
+  }
+
   .profile-ring { transition: scale 180ms ease-out; }
   .profile-ring:hover { scale: 1.07; }
   .resume-button { transition: scale 120ms ease-out; }
