@@ -21,14 +21,13 @@
   font: 500 11px/1.4 ui-monospace, monospace;
 }
 .tip-cursor { color: var(--canvas-blue); font-size: 20px; line-height: 1; }
-/* Compact, mixed skill cloud. Group focus and liquid motion are separate. */
+/* Compact, mixed skills with fixed-size color-wave interaction. */
 .skills-section {
   padding-top: clamp(42px, 6vw, 72px);
 }
 .skills-section .interaction-heading { margin-bottom: 16px; }
 .skills-section .project-board-title { font-size: clamp(30px, 3.7vw, 46px); }
 .skill-cloud-wrap { position: relative; max-width: 800px; margin: 0 auto; isolation: isolate; }
-.skill-liquid-bridge { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; overflow: visible; pointer-events: none; }
 .skill-cloud {
   position: relative;
   display: flex;
@@ -40,10 +39,10 @@
   padding: 22px 12px;
   list-style: none;
 }
-[data-group="languages"] { --skill-tone: #fcd34d; }
-[data-group="frontend"] { --skill-tone: #e0c4ff; }
-[data-group="backend"] { --skill-tone: #a3e6ce; }
-[data-group="tools"] { --skill-tone: #b9dfff; }
+[data-group="languages"] { --skill-tone: #fcd34d; --skill-ink: #f7b91d; }
+[data-group="frontend"] { --skill-tone: #e0c4ff; --skill-ink: #c6a6fa; }
+[data-group="backend"] { --skill-tone: #a3e6ce; --skill-ink: #68d7a8; }
+[data-group="tools"] { --skill-tone: #b9dfff; --skill-ink: #85c4fc; }
 .skill-pill {
   --pill-fill: var(--canvas-bg);
   --pill-stroke: var(--canvas-ink);
@@ -61,6 +60,7 @@
   line-height: 1.15;
   letter-spacing: -.045em;
   white-space: nowrap;
+  overflow: hidden;
   color: var(--canvas-ink);
   background: var(--pill-fill);
   z-index: 1;
@@ -70,14 +70,24 @@
   --pill-stroke: var(--skill-tone);
   color: #171920;
 }
-.skill-pill[data-muted] { opacity: .37; filter: saturate(.3) brightness(.78); }
+.skill-pill[data-muted] { opacity: .55; filter: saturate(.48); }
 .skill-pill[data-active] { z-index: 4; }
-.skill-pill[data-neighbor] { z-index: 2; }
-.skill-jelly-shape { display: none; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.skill-jelly-shape path { fill: var(--pill-fill); stroke: var(--pill-stroke); stroke-width: 1.1px; vector-effect: non-scaling-stroke; }
 .skill-label { position: relative; z-index: 1; }
-.skill-pill[data-liquid] { background: transparent; border-color: transparent; }
-.skill-pill[data-liquid] .skill-jelly-shape { display: block; }
+.skill-ink-wave { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; }
+.skill-ink-wave path { fill: var(--skill-ink); }
+.skill-pill[data-active] .skill-ink-wave { opacity: 1; }
+.skill-pill[data-active]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at var(--ink-x, 50%) var(--ink-y, 50%), #ffffff65, transparent 65%);
+}
+@keyframes skill-neighbor-ripple {
+  0%, 100% { translate: 0 0; rotate: 0deg; }
+  38% { translate: var(--ripple-x, 0px) var(--ripple-y, 0px); rotate: var(--ripple-rotation, 0deg); }
+  70% { translate: calc(var(--ripple-x, 0px) * -.3) calc(var(--ripple-y, 0px) * -.3); rotate: calc(var(--ripple-rotation, 0deg) * -.45); }
+}
 .skill-legend { display: flex; justify-content: center; flex-wrap: wrap; align-items: center; gap: 8px 15px; margin-top: 2px; color: var(--canvas-muted); font: 500 10px/1.4 ui-monospace, monospace; }
 .skill-legend span { display: flex; align-items: center; gap: 5px; }
 .skill-legend i { display: inline-block; width: 8px; height: 8px; background: var(--skill-tone); border: 1px solid #0002; border-radius: 50%; }
@@ -87,10 +97,9 @@
 .skill-legend[data-active-group="tools"] span:not([data-legend-group="tools"]) { opacity: .32; }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .skill-pill { transition: opacity 180ms ease, filter 180ms ease, background-color 150ms ease, border-color 150ms ease, color 150ms ease; }
-  .skill-jelly-shape path { transition: fill 150ms ease, stroke 150ms ease; }
   .skill-legend span { transition: opacity 150ms ease; }
+  .skill-pill[data-ripple] { animation: skill-neighbor-ripple 520ms cubic-bezier(.3,.78,.25,1) both; }
   .skill-cloud:not([data-active-group]) .skill-pill,
-  .skill-cloud:not([data-active-group]) .skill-jelly-shape path,
   .skill-legend:not([data-active-group]) span { transition: none; }
   .sticker-rail .floating-sticker, .profile-code, .profile-twinkle,
   .board-sticker, .project-tag, .canvas-file, .canvas-view {
