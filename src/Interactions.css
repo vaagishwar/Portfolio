@@ -21,7 +21,7 @@
   font: 500 11px/1.4 ui-monospace, monospace;
 }
 .tip-cursor { color: var(--canvas-blue); font-size: 20px; line-height: 1; }
-/* Compact skills: stable layout slots, position-only Motion repulsion. */
+/* Compact skills: stable layout slots, position-only Motion attraction. */
 .skills-section {
   padding-top: clamp(42px, 6vw, 72px);
 }
@@ -61,7 +61,7 @@
   line-height: 1.15;
   letter-spacing: -.045em;
   white-space: nowrap;
-  pointer-events: none;
+  pointer-events: auto;
   color: var(--canvas-ink);
   background: var(--pill-fill);
   z-index: 1;
@@ -73,7 +73,7 @@
 }
 .skill-pill[data-muted] { opacity: .55; filter: saturate(.48); }
 .skill-pill[data-active] { z-index: 4; }
-.skill-slot:has(.skill-pill[data-repulsion]) { z-index: 2; }
+.skill-slot:has(.skill-pill[data-attraction]) { z-index: 2; }
 .skill-slot:has(.skill-pill[data-active]) { z-index: 4; }
 .skill-label { position: relative; z-index: 1; }
 .skill-legend { display: flex; justify-content: center; flex-wrap: wrap; align-items: center; gap: 8px 15px; margin-top: 2px; color: var(--canvas-muted); font: 500 10px/1.4 ui-monospace, monospace; }

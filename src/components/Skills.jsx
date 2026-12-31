@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { springValue, styleEffect } from 'motion'
 import { useTheme } from '../context/themeContext.jsx'
-import { repulsionVector } from '../utils/repulsionField.js'
+import { attractionVector } from '../utils/attractionField.js'
 
 const skills = [
   ['React.js', 'frontend', true], ['Java', 'languages', true], ['MongoDB', 'tools', true], ['REST APIs', 'backend'],
@@ -74,7 +74,7 @@ export default function Skills() {
         item.targetY = 0
         item.x.jump(0)
         item.y.jump(0)
-        item.pill.removeAttribute('data-repulsion')
+        item.pill.removeAttribute('data-attraction')
       }
     }
 
@@ -85,7 +85,7 @@ export default function Skills() {
       const px = point.x - bounds.left
       const py = point.y - bounds.top
       for (const item of items) {
-        const target = repulsionVector(item.cx - px, item.cy - py)
+        const target = attractionVector(px - item.cx, py - item.cy)
         if (Math.abs(target.x - item.targetX) > .05 || (target.x === 0 && item.targetX !== 0)) {
           item.targetX = target.x
           item.x.set(target.x)
@@ -94,7 +94,7 @@ export default function Skills() {
           item.targetY = target.y
           item.y.set(target.y)
         }
-        item.pill.toggleAttribute('data-repulsion', Math.hypot(target.x, target.y) > .15)
+        item.pill.toggleAttribute('data-attraction', Math.hypot(target.x, target.y) > .15)
       }
     }
 
@@ -103,8 +103,8 @@ export default function Skills() {
       const slot = event.target.closest?.('[data-skill-slot]')
       focusGroup(slot && cloud.contains(slot) ? slot : null)
       if (reduced.matches) return
-      // Stable, untransformed slots keep hit-testing consistent while their
-      // visual pills slide away from the cursor.
+      // Stable slots and their visible pills both accept hover while the
+      // springs pull each pill toward the cursor.
       if (!fieldActive) measure()
       fieldActive = true
       point = { x: event.clientX, y: event.clientY }

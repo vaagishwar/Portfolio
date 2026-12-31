@@ -3,7 +3,7 @@
 export const FIELD = Object.freeze({
   radius: 150,
   sigma: 60,
-  maxPush: 27,
+  maxPull: 27,
   centerSoftness: 12,
 })
 
@@ -14,13 +14,13 @@ export function gaussianFalloff(distance, { radius, sigma } = FIELD) {
   return Math.max(0, (value - edge) / (1 - edge))
 }
 
-export function repulsionVector(dx, dy, config = FIELD) {
+export function attractionVector(dx, dy, config = FIELD) {
   const distance = Math.hypot(dx, dy)
+  if (distance === 0 || distance >= config.radius) return { x: 0, y: 0 }
   const strength = gaussianFalloff(distance, config)
   const normalized = Math.hypot(dx, dy, config.centerSoftness)
-  const magnitude = config.maxPush * strength
-  return {
-    x: (dx / normalized) * magnitude,
-    y: (dy / normalized) * magnitude,
-  }
+  // dx/dy point toward the cursor. Cap the fraction so a hovered pill
+  // approaches the cursor without crossing it or pushing its hit area away.
+  const fraction = Math.min(.8, config.maxPull * strength / normalized)
+  return { x: dx * fraction, y: dy * fraction }
 }
